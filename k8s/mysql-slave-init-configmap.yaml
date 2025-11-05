@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-slave-init
+  namespace: local-playtest
+data:
+  init-slave.sh: |
+    #!/bin/bash
+    set -e
+    
+    # Wait a bit for MySQL to be fully ready
+    sleep 10
+    
+    # Check if replication is already configured
+    SLAVE_STATUS=$(mysql -u root -p${MYSQL_ROOT_PASSWORD} -e "SHOW SLAVE STATUS\G" 2>/dev/null | grep Master_Host || true)
+    
+    if [ -z "$SLAVE_STATUS" ]; then
+      echo "Configuring replication..."
+      
+      # Get master status
+      MASTER_STATUS=$(mysql -h ${MYSQL_MASTER_HOST} -u root -p${MYSQL_ROOT_PASSWORD} -e "SHOW MASTER STATUS\G")
+      MASTER_LOG_FILE=$(echo "$MASTER_STATUS" | grep "File:" | awk '{print $2}')
+      MASTER_LOG_POS=$(echo "$MASTER_STATUS" | grep "Position:" | awk '{print $2}')
+      
+      echo "Master log file: $MASTER_LOG_FILE"
+      echo "Master log position: $MASTER_LOG_POS"
+      
+      # Configure slave
+      mysql -u root -p${MYSQL_ROOT_PASSWORD} -e "STOP SLAVE;"
+      mysql -u root -p${MYSQL_ROOT_PASSWORD} -e "CHANGE MASTER TO MASTER_HOST='${MYSQL_MASTER_HOST}', MASTER_USER='root', MASTER_PASSWORD='${MYSQL_ROOT_PASSWORD}', MASTER_LOG_FILE='${MASTER_LOG_FILE}', MASTER_LOG_POS=${MASTER_LOG_POS};"
+      mysql -u root -p${MYSQL_ROOT_PASSWORD} -e "START SLAVE;"
+      
+      echo "Replication configured successfully"
+      
+      # Show slave status
+      mysql -u root -p${MYSQL_ROOT_PASSWORD} -e "SHOW SLAVE STATUS\G"
+    else
+      echo "Replication already configured"
+    fi

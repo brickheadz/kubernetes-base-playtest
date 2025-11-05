@@ -1,0 +1,15 @@
+# DO NOT COMMIT secrets/ directory to Git
+secrets/*.yaml
+secrets/*.json
+
+# Keep only the example files
+!secrets/.gitkeep
+!secrets/README.md
+
+# MetalLB config is auto-generated but we keep the template
+# Uncommenting the next line would ignore auto-generated configs
+# k8s/metallb-config.yaml
+
+# Node modules for screenshot generator
+node_modules/
+package-lock.json

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-slave-config
+  namespace: local-playtest
+data:
+  slave.cnf: |
+    [mysqld]
+    server-id=2
+    relay-log=relay-log-bin
+    read_only=1
